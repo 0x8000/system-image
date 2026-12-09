@@ -66,7 +66,9 @@ while [ $# -gt 0 ]; do
   esac
 done
 
-[ -n "$debs" ]  && [ -n "$dist" ]   && [ -n "$ref" ] && [ -n "$commit" ] || usage
+if [ -z "$debs" ] || [ -z "$dist" ] || [ -z "$ref" ] || [ -z "$commit" ]; then
+  usage
+fi
 [ -n "${version:-}" ] || true
 
 [ "$(id -u)" -eq 0 ] || die "must run as root"

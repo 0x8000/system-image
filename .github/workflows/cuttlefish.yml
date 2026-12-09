@@ -47,8 +47,19 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq shellcheck
-          shellcheck cuttlefish/cvd cuttlefish/build-bundle.sh
+          shellcheck cuttlefish/cvd cuttlefish/build-bundle.sh cuttlefish/prepare-bazel-cache.sh cuttlefish/tests/*.sh
           bash -n cuttlefish/cvd cuttlefish/build-bundle.sh
+          bash -n cuttlefish/prepare-bazel-cache.sh
+          bash -n cuttlefish/tests/bazel-cache.sh
+
+      - name: Test restored Bazel cache ownership
+        run: |
+          set -euo pipefail
+          bazel="$RUNNER_TEMP/bazel-8.5.1"
+          curl --fail --location --output "$bazel" \
+            https://github.com/bazelbuild/bazel/releases/download/8.5.1/bazel-8.5.1-linux-x86_64
+          chmod +x "$bazel"
+          bash cuttlefish/tests/bazel-cache.sh "$bazel"
 
   prepare:
     if: github.event_name != 'pull_request'
@@ -122,6 +133,9 @@ jobs:
           key: cuttlefish-bazel-${{ needs.prepare.outputs.release_tag }}
           restore-keys: |
             cuttlefish-bazel-
+
+      - name: Prepare Bazel cache for the root build container
+        run: bash cuttlefish/prepare-bazel-cache.sh "$HOME/.cache/bazel"
 
       - id: clone
         run: |
